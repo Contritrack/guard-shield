@@ -22,7 +22,7 @@ class App : Application() {
                 val report = "Guard Shield ${version(this)} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\nThread: ${t.name}\n$sw"
                 crashFile(this).writeText(report.take(12000))
                 // try to send it now (the next start also retries)
-                val th = Thread { sendCrash(this) }; th.start(); th.join(3000)
+                val th = Thread { sendCrash(this) }; th.start(); th.join(9000)
             } catch (_: Throwable) {}
             previous?.uncaughtException(t, e)
         }
@@ -36,7 +36,7 @@ class App : Application() {
             val f = crashFile(c); if (!f.exists()) return
             try {
                 Shield.post(c, "/api/shield/crash", JSONObject().put("report", f.readText()).put("model", "${Build.MANUFACTURER} ${Build.MODEL}")
-                    .put("android", Build.VERSION.RELEASE).put("version", version(c)).put("paired", Shield.paired(c)), auth = Shield.paired(c), timeoutMs = 4000)
+                    .put("android", Build.VERSION.RELEASE).put("version", version(c)).put("paired", Shield.paired(c)), auth = Shield.paired(c), timeoutMs = 8000)
                 f.renameTo(File(c.filesDir, "crash-sent.txt"))
             } catch (_: Exception) {}
         }

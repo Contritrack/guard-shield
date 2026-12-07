@@ -44,6 +44,20 @@ class MainActivity : Activity() {
 
     override fun onResume() { super.onResume(); render() }
 
+    /** never close on an error: show it, save it and send it so it can be fixed */
+    private fun render() {
+        try { renderInner() } catch (e: Throwable) {
+            val sw = java.io.StringWriter(); e.printStackTrace(java.io.PrintWriter(sw))
+            val report = "Guard Shield ${App.version(this)} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\nScreen error\n$sw"
+            try { App.crashFile(this).writeText(report.take(12000)) } catch (_: Throwable) {}
+            Thread { App.sendCrash(this) }.start()
+            try {
+                box.addView(text("⚠ Something went wrong on this screen. The report is being sent to Contrivances Engineering. Please take a screenshot.", 15f, true, Color.parseColor("#FFD166")))
+                box.addView(text(report.take(1500), 11f, color = Color.parseColor("#9AA7B8")))
+            } catch (_: Throwable) {}
+        }
+    }
+
     // ---------------------------------------------------------------- UI helpers
     private fun text(t: String, size: Float = 15f, bold: Boolean = false, color: Int = Color.parseColor("#E8EEF5")) =
         TextView(this).apply { text = t; textSize = size; setTextColor(color); if (bold) typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(6), 0, dp(6)) }
@@ -80,7 +94,7 @@ class MainActivity : Activity() {
     }
 
     // ---------------------------------------------------------------- screens
-    private fun render() {
+    private fun renderInner() {
         box.removeAllViews()
         box.addView(text("🛡 Guard Shield", 26f, true, accent))
         val crash = java.io.File(filesDir, "crash-sent.txt").takeIf { it.exists() } ?: App.crashFile(this).takeIf { it.exists() }
@@ -166,7 +180,7 @@ class MainActivity : Activity() {
                 stopService(Intent(this, TrackService::class.java)); render()
             }.setNegativeButton("Cancel", null).show()
         })
-        HeartbeatJob.schedule(this)
+        try { HeartbeatJob.schedule(this) } catch (e: Exception) { Shield.log("schedule: ${e.message}") }
         // refresh subscription status
         Thread { try { val r = Shield.post(this, "/api/shield/poll", JSONObject()); Shield.absorb(this, r); val nu = r.optLong("subUntil", 0L)
             if (nu != until) runOnUiThread { render() } } catch (_: Exception) {} }.start()
@@ -189,7 +203,7 @@ class MainActivity : Activity() {
                     val r = Shield.post(this, "/api/shield/pair", JSONObject().put("code", c).put("model", Shield.deviceName()).put("name", Shield.deviceName()).put("android", Build.VERSION.RELEASE), auth = false)
                     Shield.prefs(this).edit().putString("token", r.getString("token")).putString("owner", r.optString("owner")).putInt("threshold", r.optInt("threshold", 3))
                         .putString("fleetId", r.optString("fleetId")).putString("mode", "normal").putLong("subUntil", r.optLong("subUntil", 0L)).putBoolean("subActive", true).apply()
-                    runOnUiThread { toast("Paired — now finish the steps"); HeartbeatJob.schedule(this); render() }
+                    runOnUiThread { toast("Paired — now finish the steps"); try { HeartbeatJob.schedule(this) } catch (_: Exception) {}; render() }
                 } catch (e: Exception) { runOnUiThread { toast(e.message ?: "Could not reach Guard") } }
             }.start()
         })
