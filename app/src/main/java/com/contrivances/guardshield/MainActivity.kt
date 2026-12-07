@@ -1,0 +1,197 @@
+package com.contrivances.guardshield
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.admin.DevicePolicyManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONObject
+
+/** Set-up screen: pair with Guard, grant permissions, turn on the alarm, and "I have my phone". */
+class MainActivity : Activity() {
+    private lateinit var box: LinearLayout
+    private val bg = Color.parseColor("#0B0F17")
+    private val panel = Color.parseColor("#151C28")
+    private val accent = Color.parseColor("#3DDC97")
+    private val red = Color.parseColor("#E53935")
+    private val dp = { v: Int -> (v * resources.displayMetrics.density).toInt() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = bg
+        val sv = ScrollView(this).apply { setBackgroundColor(bg) }
+        box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(22), dp(18), dp(30)) }
+        sv.addView(box); setContentView(sv)
+    }
+
+    override fun onResume() { super.onResume(); render() }
+
+    // ---------------------------------------------------------------- UI helpers
+    private fun text(t: String, size: Float = 15f, bold: Boolean = false, color: Int = Color.parseColor("#E8EEF5")) =
+        TextView(this).apply { text = t; textSize = size; setTextColor(color); if (bold) typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(6), 0, dp(6)) }
+    private fun button(t: String, color: Int = accent, dark: Boolean = true, onClick: () -> Unit) = Button(this).apply {
+        text = t; isAllCaps = false; textSize = 15f; setTextColor(if (dark) bg else Color.WHITE)
+        background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(color) }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+        setOnClickListener { onClick() }
+    }
+    private fun input(hint: String, value: String, type: Int) = EditText(this).apply {
+        this.hint = hint; setText(value); inputType = type; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
+        background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(panel) }; setPadding(dp(12), dp(12), dp(12), dp(12))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+    }
+    private fun step(done: Boolean, title: String, why: String, action: String, onClick: () -> Unit): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(10), dp(14), dp(12))
+            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(panel) }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
+        }
+        card.addView(text((if (done) "✅  " else "⬜  ") + title, 16f, true))
+        card.addView(text(why, 13f, color = Color.parseColor("#9AA7B8")))
+        if (!done) card.addView(button(action, onClick = onClick))
+        return card
+    }
+    private fun has(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+
+    // ---------------------------------------------------------------- screens
+    private fun render() {
+        box.removeAllViews()
+        box.addView(text("🛡 Guard Shield", 26f, true, accent))
+        if (!Shield.paired(this)) { renderPair(); return }
+
+        val p = Shield.prefs(this)
+        val stolen = Shield.mode(this) == "stolen"
+        box.addView(text("Protecting this phone for ${p.getString("owner", "you")} · alarm after ${Shield.threshold(this)} wrong unlocks", 14f, color = Color.parseColor("#9AA7B8")))
+        val until = p.getLong("subUntil", 0L)
+        if (until > 0L) {
+            val ok = p.getBoolean("subActive", true) && until > System.currentTimeMillis()
+            box.addView(text(if (ok) "Subscription: protected until " + java.text.DateFormat.getDateInstance().format(java.util.Date(until))
+                             else "⚠ Subscription ended — this phone is NOT protected. Renew in Guard → Settings → Anti-theft (₦20,000/year).", 14f, !ok, if (ok) accent else Color.parseColor("#FF8A9A")))
+        }
+        if (stolen) {
+            box.addView(text("⚠ This phone is reported STOLEN. Guard is tracking it.", 17f, true, Color.parseColor("#FF8A9A")))
+            box.addView(button("✓ I have my phone — stop tracking", accent) { ownerOk() })
+        }
+
+        val bgLoc = Build.VERSION.SDK_INT < 29 || has(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        val fgOk = has(Manifest.permission.CAMERA) && has(Manifest.permission.ACCESS_FINE_LOCATION) && (Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS))
+        val overlay = Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(this)
+        val battery = (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+        val ready = fgOk && bgLoc && ShieldAdmin.isActive(this) && overlay
+
+        box.addView(text(if (ready) "✅ Protection is ON" else "Finish these steps to turn protection on:", 17f, true, if (ready) accent else Color.WHITE))
+        box.addView(step(fgOk, "1. Camera, location and notifications", "To take the photo and find the phone.", "Allow") {
+            val want = mutableListOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS)
+            requestPermissions(want.toTypedArray(), 1)
+        })
+        box.addView(step(bgLoc, "2. Location: \"Allow all the time\"", "So the phone can be tracked while it is locked or in a pocket.", "Open location setting") {
+            if (!has(Manifest.permission.ACCESS_FINE_LOCATION)) { toast("Do step 1 first"); return@step }
+            if (Build.VERSION.SDK_INT == 29) requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 2)
+            else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        })
+        box.addView(step(ShieldAdmin.isActive(this), "3. Watch wrong unlock attempts", "Android asks you to activate Guard Shield as a device admin. It only COUNTS wrong attempts — it never locks or wipes your phone.", "Activate") {
+            startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, ShieldAdmin.component(this))
+                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_desc)))
+        })
+        box.addView(step(overlay, "4. Allow over the lock screen", "Turn on \"Display over other apps\" so the photo can be taken while the phone is locked.", "Open setting") {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        })
+        box.addView(step(battery, "5. Don't stop Guard Shield (battery)", "Choose \"Don't optimise\" / \"No restrictions\". On Tecno, Infinix, itel, Xiaomi and Samsung also allow Auto-start.", "Open battery setting") {
+            try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (e: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+        })
+
+        box.addView(step(PowerGuard.isOn(this), "6. Stop switch-off while locked", "In Accessibility, turn on \"Guard Shield power-off guard\". While the phone is locked, the power menu closes at once and the alarm starts. Unlocked, you switch off normally.", "Open Accessibility") {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        })
+        val tips = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(10), dp(14), dp(12))
+            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(panel) }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
+        }
+        tips.addView(text("💡 Also turn on your phone's own protection", 16f, true))
+        tips.addView(text("• Google Theft protection: Settings → Google → All services → Theft protection → turn on Theft Detection Lock and Offline Device Lock.\n• If your phone has \"Require password to power off\" (or \"Shutdown protection\") in Security or Find My Device settings, turn it on.\n• No app can stop a forced restart (holding power + volume ~10 s). Guard Shield then saves the last location and tracks again when the phone comes back on.", 13f, color = Color.parseColor("#9AA7B8")))
+        tips.addView(button("Open phone settings", Color.parseColor("#2A3546"), dark = false) { startActivity(Intent(Settings.ACTION_SETTINGS)) })
+        box.addView(tips)
+
+        box.addView(text(" ", 6f))
+        box.addView(button("Test the alarm (sends a TEST alert)", Color.parseColor("#2A3546"), dark = false) {
+            AlertDialog.Builder(this).setTitle("Test the alarm?")
+                .setMessage("Guard Shield will take a photo and send a TEST alert with your location to you and your trusted contacts. Tap \"I have my phone\" afterwards to stop tracking.")
+                .setPositiveButton("Test") { _, _ -> Shield.prefs(this).edit().putBoolean("test", true).putInt("attempts", 0).apply(); ShieldAdmin.alarm(this); toast("Test started") }
+                .setNegativeButton("Cancel", null).show()
+        })
+        box.addView(text("Fleet Tracker device ID: ${p.getString("fleetId", "—")}\nGuard: ${Shield.server(this)}", 12f, color = Color.parseColor("#9AA7B8")))
+        box.addView(button("Unpair this phone", Color.parseColor("#2A3546"), dark = false) {
+            AlertDialog.Builder(this).setMessage("Stop protecting this phone?").setPositiveButton("Unpair") { _, _ ->
+                Shield.prefs(this).edit().clear().apply()
+                try { (getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager).removeActiveAdmin(ShieldAdmin.component(this)) } catch (_: Exception) {}
+                stopService(Intent(this, TrackService::class.java)); render()
+            }.setNegativeButton("Cancel", null).show()
+        })
+        HeartbeatJob.schedule(this)
+        // refresh subscription status
+        Thread { try { val r = Shield.post(this, "/api/shield/poll", JSONObject()); Shield.absorb(this, r); val nu = r.optLong("subUntil", 0L)
+            if (nu != until) runOnUiThread { render() } } catch (_: Exception) {} }.start()
+    }
+
+    private fun renderPair() {
+        box.addView(text("Protect this phone against theft. If someone gets your screen lock wrong ${3} times, Guard Shield takes a photo with the front camera and Guard starts tracking the phone.", 15f))
+        box.addView(text("In Guard on any phone: Settings → 🛡 Anti-theft → Protect a phone (₦20,000 per phone per year, includes the Fleet Tracker). Enter the 6-digit code here.", 14f, color = Color.parseColor("#9AA7B8")))
+        val server = input("Guard address", Shield.server(this), InputType.TYPE_TEXT_VARIATION_URI)
+        val code = input("Pairing code (6 digits)", "", InputType.TYPE_CLASS_NUMBER).apply { textSize = 24f; gravity = Gravity.CENTER }
+        box.addView(code); box.addView(server)
+        box.addView(button("Pair with Guard") {
+            val c = code.text.toString().filter { it.isDigit() }
+            if (c.length != 6) { toast("Enter the 6-digit code"); return@button }
+            var url = server.text.toString().trim().trimEnd('/')
+            if (!url.startsWith("http")) url = "https://$url"
+            Shield.prefs(this).edit().putString("server", url).apply()
+            Thread {
+                try {
+                    val r = Shield.post(this, "/api/shield/pair", JSONObject().put("code", c).put("model", Shield.deviceName()).put("name", Shield.deviceName()).put("android", Build.VERSION.RELEASE), auth = false)
+                    Shield.prefs(this).edit().putString("token", r.getString("token")).putString("owner", r.optString("owner")).putInt("threshold", r.optInt("threshold", 3))
+                        .putString("fleetId", r.optString("fleetId")).putString("mode", "normal").putLong("subUntil", r.optLong("subUntil", 0L)).putBoolean("subActive", true).apply()
+                    runOnUiThread { toast("Paired — now finish the steps"); HeartbeatJob.schedule(this); render() }
+                } catch (e: Exception) { runOnUiThread { toast(e.message ?: "Could not reach Guard") } }
+            }.start()
+        })
+    }
+
+    private fun ownerOk() {
+        Thread {
+            try {
+                val r = Shield.post(this, "/api/shield/event", JSONObject().put("type", "owner_ok"))
+                Shield.absorb(this, r)
+            } catch (e: Exception) { Shield.setMode(this, "normal") }
+            Shield.prefs(this).edit().putBoolean("theftPending", false).putBoolean("triggered", false).putInt("fails", 0).apply()
+            Shield.pendingPhoto(this).delete()
+            runOnUiThread { stopService(Intent(this, TrackService::class.java)); toast("Tracking stopped"); render() }
+        }.start()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults); render()
+    }
+
+    private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_LONG).show()
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-policies>
+        <!-- only watches unlock attempts; Guard Shield never locks, wipes or changes the phone -->
+        <watch-login />
+    </uses-policies>
+</device-admin>
