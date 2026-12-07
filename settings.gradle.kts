@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "GuardShield"
-include(":app")
+include(":app", ":powerguard")

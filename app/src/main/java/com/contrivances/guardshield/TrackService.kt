@@ -57,7 +57,20 @@ class TrackService : Service() {
         @Suppress("DEPRECATION")
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "shield_track") else Notification.Builder(this)
         val n = b.setSmallIcon(R.drawable.ic_stat).setContentTitle("Guard Shield is active").setOngoing(true).setContentIntent(open).build()
-        if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(1, n)
+        // Android 14+ refuses a location service without location permission: never crash, just stop
+        val canLocate = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        try {
+            if (Build.VERSION.SDK_INT >= 29 && canLocate) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            else if (Build.VERSION.SDK_INT >= 34) { Shield.log("no location permission — cannot track"); startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) }
+            else startForeground(1, n)
+        } catch (e: Exception) {
+            Shield.log("tracking service refused by Android: ${e.message}")
+            stopped = true
+            // still report the theft once without tracking
+            Thread { try { if (Shield.prefs(this).getBoolean("theftPending", false)) { Shield.post(this, "/api/shield/event", JSONObject().put("type", "theft").put("attempts", Shield.prefs(this).getInt("attempts", 3)).put("reason", Shield.prefs(this).getString("reason", "unlock"))); Shield.prefs(this).edit().putBoolean("theftPending", false).apply() } } catch (_: Exception) {} }.start()
+            stopSelf(); return
+        }
         wake = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "guardshield:track").apply { acquire(6 * 60 * 60 * 1000L) }
         startLocation()
         handler.post(loop)
@@ -156,11 +169,30 @@ class TrackService : Service() {
 
     companion object {
         fun start(c: Context, theft: Boolean) {
+            // without location permission Android won't run a location service: report the theft only
+            if (c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+                c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                if (theft) Thread {
+                    try {
+                        val p = Shield.prefs(c)
+                        Shield.absorb(c, Shield.post(c, "/api/shield/event", JSONObject().put("type", "theft").put("attempts", p.getInt("attempts", 3))
+                            .put("reason", p.getString("reason", "unlock")).put("test", p.getBoolean("test", false))))
+                        p.edit().putBoolean("test", false).apply()
+                    } catch (e: Exception) { Shield.log("theft report (no location): ${e.message}") }
+                }.start()
+                return
+            }
             val i = Intent(c, TrackService::class.java).putExtra("theft", theft)
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
         }
         /** run the loop now (e.g. a new photo is ready) */
         fun kick(c: Context) {
+            if (c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+                c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                // upload the photo directly
+                Thread { try { val f = Shield.pendingPhoto(c); if (f.exists()) { Thread.sleep(3000); Shield.postPhoto(c, f.readBytes()); f.delete() } } catch (_: Exception) {} }.start()
+                return
+            }
             val i = Intent(c, TrackService::class.java).putExtra("kick", true)
             try { if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i) } catch (e: Exception) { Shield.log("kick: ${e.message}") }
         }

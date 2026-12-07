@@ -1,9 +1,10 @@
-package com.contrivances.guardshield
+package com.contrivances.guardshield.powerguard
 
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -23,11 +24,10 @@ class PowerGuard : AccessibilityService() {
     // words shown in power menus (English and French). Kept strict so Quick Settings toggles don't match.
     private val words = listOf("power off", "switch off", "shut down", "restart", "reboot", "éteindre", "redémarrer")
 
-    override fun onServiceConnected() { Shield.log("power-off guard on") }
+    override fun onServiceConnected() { android.util.Log.i("GuardPowerGuard", "power-off guard on") }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
-        if (e == null || !Shield.paired(this)) return
-        if (!Shield.prefs(this).getBoolean("powerGuard", true)) return
+        if (e == null) return
         val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         if (!km.isKeyguardLocked) return
         val pkg = e.packageName?.toString() ?: ""
@@ -42,12 +42,8 @@ class PowerGuard : AccessibilityService() {
         val now = System.currentTimeMillis()
         if (now - lastHit < 4000) return
         lastHit = now
-        val p = Shield.prefs(this)
-        Shield.log("power menu opened while locked — closed it")
-        if (!p.getBoolean("triggered", false)) {
-            p.edit().putBoolean("triggered", true).apply()
-            ShieldAdmin.alarm(this, "power")
-        }
+        // tell Guard Shield (only apps signed with the Contrivances key can receive/send this)
+        sendBroadcast(Intent("com.contrivances.guardshield.POWER_MENU").setPackage("com.contrivances.guardshield"))
     }
 
     private fun isPowerMenu(e: AccessibilityEvent): Boolean {

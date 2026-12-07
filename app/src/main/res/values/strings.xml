@@ -3,6 +3,4 @@
     <string name="app_name">Guard Shield</string>
     <string name="admin_label">Guard Shield anti-theft</string>
     <string name="admin_desc">Lets Guard Shield count wrong screen-unlock attempts, so it can take a photo and report the phone stolen. It never locks, wipes or changes your phone.</string>
-    <string name="pg_label">Guard Shield power-off guard</string>
-    <string name="pg_desc">While your phone is LOCKED, Guard Shield closes the power-off menu and treats the attempt as theft (photo, alert, tracking). When the phone is unlocked you can switch it off normally. It reads nothing else on your screen.</string>
 </resources>

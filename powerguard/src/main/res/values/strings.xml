@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Guard Shield Power Guard</string>
+    <string name="pg_label">Guard Shield Power Guard</string>
+    <string name="pg_desc">While your phone is LOCKED, Power Guard closes the power-off menu and tells Guard Shield, which treats it as theft (photo, alert, tracking). When the phone is unlocked you can switch it off normally. It reads nothing else on your screen.</string>
+</resources>

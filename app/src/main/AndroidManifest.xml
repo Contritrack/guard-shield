@@ -14,10 +14,18 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- only apps signed with the Contrivances key (the Power Guard add-on) may send power-menu events -->
+    <permission android:name="com.contrivances.guardshield.permission.POWER_EVENT" android:protectionLevel="signature" />
+
+    <queries>
+        <package android:name="com.contrivances.guardshield.powerguard" />
+    </queries>
+
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <application
+        android:name=".App"
         android:allowBackup="false"
         android:icon="@drawable/ic_shield"
         android:label="@string/app_name"
@@ -71,19 +79,15 @@
             </intent-filter>
         </receiver>
 
-        <!-- closes the power menu while the phone is locked -->
-        <service
-            android:name=".PowerGuard"
-            android:exported="false"
-            android:label="@string/pg_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+        <!-- the Power Guard add-on reports: power menu opened while locked -->
+        <receiver
+            android:name=".PowerMenuReceiver"
+            android:exported="true"
+            android:permission="com.contrivances.guardshield.permission.POWER_EVENT">
             <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
+                <action android:name="com.contrivances.guardshield.POWER_MENU" />
             </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/power_guard" />
-        </service>
+        </receiver>
 
         <!-- last location when the phone is switched off -->
         <receiver

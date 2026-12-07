@@ -71,10 +71,23 @@ class MainActivity : Activity() {
     }
     private fun has(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
+    /** 0 = add-on not installed, 1 = installed but not switched on in Accessibility, 2 = on */
+    private fun addonState(): Int {
+        val pkg = "com.contrivances.guardshield.powerguard"
+        try { packageManager.getPackageInfo(pkg, 0) } catch (e: Exception) { return 0 }
+        val on = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
+        return if (on.split(':').any { it.startsWith("$pkg/") }) 2 else 1
+    }
+
     // ---------------------------------------------------------------- screens
     private fun render() {
         box.removeAllViews()
         box.addView(text("🛡 Guard Shield", 26f, true, accent))
+        val crash = java.io.File(filesDir, "crash-sent.txt").takeIf { it.exists() } ?: App.crashFile(this).takeIf { it.exists() }
+        if (crash != null) {
+            box.addView(text("Guard Shield stopped unexpectedly last time. The report ${if (crash.name == "crash-sent.txt") "was sent" else "will be sent"} to Contrivances Engineering so it can be fixed.", 13f, color = Color.parseColor("#FFD166")))
+            box.addView(button("OK", Color.parseColor("#2A3546"), dark = false) { java.io.File(filesDir, "crash-sent.txt").delete(); render() })
+        }
         if (!Shield.paired(this)) { renderPair(); return }
 
         val p = Shield.prefs(this)
@@ -120,8 +133,13 @@ class MainActivity : Activity() {
             try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (e: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         })
 
-        box.addView(step(PowerGuard.isOn(this), "6. Stop switch-off while locked", "In Accessibility, turn on \"Guard Shield power-off guard\". While the phone is locked, the power menu closes at once and the alarm starts. Unlocked, you switch off normally.", "Open Accessibility") {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        val addon = addonState()
+        box.addView(step(addon == 2, "6. Optional: Power Guard add-on", when (addon) {
+                0 -> "A small extra app that closes the power menu while the phone is locked and starts the alarm. Google Play Protect blocks it in Nigeria because it uses Accessibility — install it only if you can turn Play Protect off for a moment. Guard Shield works without it."
+                else -> "Installed. Now turn on \"Guard Shield Power Guard\" in Accessibility (Installed apps / Downloaded apps)."
+            }, if (addon == 0) "Download the add-on" else "Open Accessibility") {
+            if (addon == 0) startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Shield.server(this).trimEnd('/') + "/downloads/guard-shield-powerguard.apk")))
+            else startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
         val tips = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(10), dp(14), dp(12))

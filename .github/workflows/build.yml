@@ -24,16 +24,19 @@ jobs:
           set -o pipefail
           gradle --no-daemon assembleRelease 2>&1 | tee build.log
           test -f app/build/outputs/apk/release/app-release.apk
+          test -f powerguard/build/outputs/apk/release/powerguard-release.apk
       - name: Publish APK to the 'apk' branch
         if: always()
         run: |
           mkdir -p /tmp/out
           cp build.log /tmp/out/ || true
           cp app/build/outputs/apk/release/app-release.apk /tmp/out/guard-shield.apk || true
+          cp powerguard/build/outputs/apk/release/powerguard-release.apk /tmp/out/guard-shield-powerguard.apk || true
           git config user.name "Guard Shield build"
           git config user.email "build@contrivancesengrg.com"
           git checkout --orphan apk
           git rm -rf . > /dev/null
+          rm -rf app powerguard .gradle build signing
           cp /tmp/out/* .
           echo "Built from ${{ github.sha }} on $(date -u)" > BUILD.txt
           git add -A && git commit -m "APK build ${{ github.run_number }}" && git push -f origin apk
