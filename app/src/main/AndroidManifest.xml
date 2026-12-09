@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- only apps signed with the Contrivances key (the Power Guard add-on) may send power-menu events -->
     <permission android:name="com.contrivances.guardshield.permission.POWER_EVENT" android:protectionLevel="signature" />
@@ -109,5 +112,13 @@
             android:name=".HeartbeatJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".SimReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SIM_STATE_CHANGED" />
+                <action android:name="android.telephony.action.CARRIER_CONFIG_CHANGED" />
+                <action android:name="android.intent.action.ACTION_DEFAULT_SUBSCRIPTION_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".SimJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
     </application>
 </manifest>

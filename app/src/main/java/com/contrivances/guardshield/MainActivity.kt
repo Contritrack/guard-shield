@@ -147,8 +147,16 @@ class MainActivity : Activity() {
             try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (e: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         })
 
+        val simOk = SimWatch.fullAccess(this)
+        box.addView(step(simOk, "6. Watch the SIM card", "Allow \"Phone\" so Guard Shield notices any new SIM card — even one from the same network — and tells you its network. A SIM changed while the phone is locked starts the alarm.", "Allow") {
+            val want = mutableListOf(Manifest.permission.READ_PHONE_STATE)
+            if (Build.VERSION.SDK_INT >= 26) want.add(Manifest.permission.READ_PHONE_NUMBERS)
+            requestPermissions(want.toTypedArray(), 6)
+        })
+        Thread { SimWatch.check(applicationContext, "app") }.start()
+
         val addon = addonState()
-        box.addView(step(addon == 2, "6. Optional: Power Guard add-on", when (addon) {
+        box.addView(step(addon == 2, "7. Optional: Power Guard add-on", when (addon) {
                 0 -> "A small extra app that closes the power menu while the phone is locked and starts the alarm. Google Play Protect blocks it in Nigeria because it uses Accessibility — install it only if you can turn Play Protect off for a moment. Guard Shield works without it."
                 else -> "Installed. Now turn on \"Guard Shield Power Guard\" in Accessibility (Installed apps / Downloaded apps)."
             }, if (addon == 0) "Download the add-on" else "Open Accessibility") {

@@ -26,6 +26,7 @@ class HeartbeatJob : JobService() {
                     try { TrackService.start(applicationContext, theft = false) } catch (e: Exception) { Shield.log("could not start tracking from background: ${e.message}") }
                 }
             } catch (e: Exception) { Shield.log("heartbeat: ${e.message}") }
+            SimWatch.check(this, "heartbeat"); SimWatch.flush(this)
             jobFinished(params, false)
         }.start()
         return true
@@ -50,6 +51,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, intent: Intent) {
         if (!Shield.paired(c)) return
         HeartbeatJob.schedule(c)
+        SimJob.schedule(c, 90_000L)   // look at the SIM once it has started up
         Shield.prefs(c).edit().putBoolean("triggered", false).putInt("fails", 0).apply()
         if (Shield.mode(c) == "stolen") {
             try { TrackService.start(c.applicationContext, theft = false) } catch (e: Exception) { Shield.log("boot start: ${e.message}") }

@@ -26,9 +26,11 @@ cat $O/shield.xml | adb shell "run-as $P sh -c 'cat > shared_prefs/shield.xml'"
 adb shell run-as $P cat shared_prefs/shield.xml > $O/prefs-check.txt
 adb shell am start -W -n $P/.MainActivity; sleep 10; shot 2-paired
 adb shell am force-stop $P
-for p in CAMERA ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$p; done
+for p in READ_PHONE_STATE READ_PHONE_NUMBERS CAMERA ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$p; done
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell am start -W -n $P/.MainActivity; sleep 10; shot 3-perms
+adb shell am broadcast -a android.intent.action.SIM_STATE_CHANGED -p $P; sleep 8; shot 4-simbroadcast
+adb shell run-as $P cat shared_prefs/shield.xml > $O/prefs-after.txt 2>&1
 adb shell run-as $P ls -la files > $O/files.txt 2>&1
 adb shell run-as $P cat files/crash.txt > $O/crash.txt 2>&1
 adb shell run-as $P cat files/crash-sent.txt >> $O/crash.txt 2>&1
