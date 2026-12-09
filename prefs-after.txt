@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="owner">Emulator Test</string>
+    <string name="mode">normal</string>
+    <string name="server">https://guard.contrivancesengrg.com</string>
+    <long name="subUntil" value="1828389776000" />
+    <string name="simJson">[{&quot;slot&quot;:0,&quot;carrier&quot;:&quot;T-Mobile&quot;,&quot;mccmnc&quot;:&quot;310260&quot;,&quot;country&quot;:&quot;us&quot;,&quot;number&quot;:&quot;+15551234567&quot;}]</string>
+    <string name="simFp">p:0:1:310260</string>
+    <boolean name="subActive" value="true" />
+    <int name="threshold" value="3" />
+    <string name="simQueue">[]</string>
+    <string name="fleetId">SHIELDTEST</string>
+    <string name="token">sh_0000000000000000000000000000000000000000</string>
+</map>

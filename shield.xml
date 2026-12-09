@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="server">https://guard.contrivancesengrg.com</string>
+    <string name="token">sh_0000000000000000000000000000000000000000</string>
+    <string name="owner">Emulator Test</string>
+    <int name="threshold" value="3" />
+    <string name="fleetId">SHIELDTEST</string>
+    <string name="mode">normal</string>
+    <long name="subUntil" value="1828389776000" />
+    <boolean name="subActive" value="true" />
+</map>
