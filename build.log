@@ -1,0 +1,122 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.7/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseResValues
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:mergeReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:javaPreCompileRelease
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:processReleaseManifestForPackage
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseArtProfile
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:processReleaseResources
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:optimizeReleaseResources
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :powerguard:buildKotlinToolingMetadata
+> Task :powerguard:checkKotlinGradlePluginConfigurationErrors
+> Task :powerguard:preBuild UP-TO-DATE
+> Task :powerguard:preReleaseBuild UP-TO-DATE
+> Task :powerguard:checkReleaseAarMetadata
+> Task :powerguard:generateReleaseResValues
+> Task :powerguard:mapReleaseSourceSetPaths
+> Task :powerguard:generateReleaseResources
+> Task :powerguard:mergeReleaseResources
+> Task :powerguard:packageReleaseResources
+> Task :powerguard:createReleaseCompatibleScreenManifests
+> Task :powerguard:extractDeepLinksRelease
+> Task :powerguard:parseReleaseLocalResources
+> Task :powerguard:processReleaseMainManifest
+> Task :powerguard:processReleaseManifest
+> Task :powerguard:processReleaseManifestForPackage
+> Task :powerguard:javaPreCompileRelease
+> Task :powerguard:extractProguardFiles
+> Task :powerguard:mergeReleaseJniLibFolders
+> Task :powerguard:mergeReleaseNativeLibs NO-SOURCE
+> Task :powerguard:stripReleaseDebugSymbols NO-SOURCE
+> Task :powerguard:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :powerguard:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :powerguard:checkReleaseDuplicateClasses
+> Task :powerguard:processReleaseResources
+> Task :powerguard:desugarReleaseFileDependencies
+> Task :powerguard:mergeReleaseStartupProfile
+> Task :app:mergeExtDexRelease
+> Task :powerguard:mergeReleaseArtProfile
+> Task :powerguard:mergeExtDexRelease
+> Task :powerguard:mergeReleaseShaders
+> Task :powerguard:compileReleaseShaders NO-SOURCE
+> Task :powerguard:generateReleaseAssets UP-TO-DATE
+> Task :powerguard:mergeReleaseAssets
+> Task :powerguard:compressReleaseAssets
+> Task :powerguard:extractReleaseVersionControlInfo
+> Task :powerguard:collectReleaseDependencies
+> Task :powerguard:sdkReleaseDependencyData
+> Task :powerguard:validateSigningRelease
+> Task :powerguard:writeReleaseAppMetadata
+> Task :powerguard:writeReleaseSigningConfigVersions
+> Task :powerguard:optimizeReleaseResources
+> Task :powerguard:compileReleaseKotlin
+> Task :powerguard:compileReleaseJavaWithJavac NO-SOURCE
+> Task :powerguard:generateReleaseLintVitalReportModel
+> Task :powerguard:dexBuilderRelease
+> Task :powerguard:mergeReleaseGlobalSynthetics
+> Task :powerguard:mergeDexRelease
+> Task :powerguard:processReleaseJavaRes
+> Task :powerguard:compileReleaseArtProfile
+> Task :powerguard:mergeReleaseJavaResource
+> Task :powerguard:packageRelease
+> Task :powerguard:createReleaseApkListingFileRedirect
+
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/guard-shield/guard-shield/app/src/main/java/com/contrivances/guardshield/CaptureActivity.kt:123:13 'overridePendingTransition(Int, Int): Unit' is deprecated. Deprecated in Java
+w: file:///home/runner/work/guard-shield/guard-shield/app/src/main/java/com/contrivances/guardshield/TrackService.kt:157:9 'stopForeground(Boolean): Unit' is deprecated. Deprecated in Java
+
+> Task :app:compileReleaseJavaWithJavac NO-SOURCE
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :app:mergeDexRelease
+> Task :app:processReleaseJavaRes
+> Task :app:compileReleaseArtProfile
+> Task :app:mergeReleaseJavaResource
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :powerguard:lintVitalAnalyzeRelease
+> Task :powerguard:lintVitalReportRelease
+> Task :powerguard:lintVitalRelease
+> Task :powerguard:assembleRelease
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796853652461.json
+
+BUILD SUCCESSFUL in 46s
+92 actionable tasks: 92 executed
