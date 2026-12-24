@@ -1,0 +1,7 @@
+Starting: Intent { act=android.intent.action.VIEW dat=guardshield://open/... }
+Status: ok
+LaunchState: COLD
+Activity: com.contrivances.guardshield/.MainActivity
+TotalTime: 1315
+WaitTime: 1319
+Complete

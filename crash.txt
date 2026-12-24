@@ -1,0 +1,2 @@
+cat: files/crash.txt: No such file or directory
+cat: files/crash-sent.txt: No such file or directory
