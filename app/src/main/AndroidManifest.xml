@@ -40,11 +40,50 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop">
+            <!-- opened from Guard (Anti-theft → Open Guard Shield) even when the icon is hidden -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="guardshield" android:host="open" />
+            </intent-filter>
+        </activity>
+
+        <!-- the normal icon -->
+        <activity-alias
+            android:name=".LauncherShield"
+            android:targetActivity=".MainActivity"
+            android:label="@string/app_name"
+            android:icon="@drawable/ic_shield"
+            android:enabled="true"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <!-- the disguised icon, used when the owner hides Guard Shield -->
+        <activity-alias
+            android:name=".LauncherDisguise"
+            android:targetActivity=".MainActivity"
+            android:label="Device Services"
+            android:icon="@drawable/ic_gear"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- dial *#*#4827#*#* to open Guard Shield -->
+        <receiver android:name=".SecretCodeReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SECRET_CODE" />
+                <action android:name="android.telephony.action.SECRET_CODE" />
+                <data android:scheme="android_secret_code" android:host="4827" />
+            </intent-filter>
+        </receiver>
 
         <!-- shown over the lock screen for a moment to take the photo -->
         <activity

@@ -42,7 +42,7 @@ class MainActivity : Activity() {
         sv.addView(box); setContentView(sv)
     }
 
-    override fun onResume() { super.onResume(); render() }
+    override fun onResume() { super.onResume(); Hide.task(this); render() }
 
     /** never close on an error: show it, save it and send it so it can be fixed */
     private fun render() {
@@ -201,8 +201,30 @@ class MainActivity : Activity() {
                 .setNegativeButton("Cancel", null).show()
         })
         box.addView(text("Fleet Tracker device ID: ${p.getString("fleetId", "—")}\nGuard: ${Shield.server(this)}", 12f, color = Color.parseColor("#9AA7B8")))
+        // hide / disguise
+        val hid = Hide.on(this)
+        val hideCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(10), dp(14), dp(12))
+            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(panel) }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(6) }
+        }
+        hideCard.addView(text(if (hid) "🙈 Guard Shield is hidden" else "🙈 Hide Guard Shield", 16f, true))
+        hideCard.addView(text((if (hid) "Its icon is now " + (if (Build.VERSION.SDK_INT >= 29) "a grey gear called \"${Hide.NAME}\"" else "gone") + ", and its notification looks like a system sync. "
+            else "So a thief does not see it: the icon becomes " + (if (Build.VERSION.SDK_INT >= 29) "a grey gear called \"${Hide.NAME}\" (Android always shows an icon for every app)" else "invisible") + " and its notification looks like a system sync. ") +
+            "To open it again: in Guard tap Anti-theft → \"Open Guard Shield\" on this phone, or dial *#*#${Hide.CODE}#*#* (works on most phones)." +
+            (if (Build.VERSION.SDK_INT >= 29) "\n\nTo remove the icon completely, also use your phone's own hiding: Samsung — Home screen settings → Hide apps; Tecno/Infinix/itel — Settings → Hide apps / App lock; Xiaomi — Settings → Apps → Hide apps." else ""),
+            13f, color = Color.parseColor("#9AA7B8")))
+        hideCard.addView(button(if (hid) "Show Guard Shield again" else "Hide Guard Shield", if (hid) Color.parseColor("#2A3546") else accent, dark = !hid) {
+            if (hid) { Hide.set(this, false); toast("Guard Shield icon is back"); render() }
+            else AlertDialog.Builder(this).setTitle("Hide Guard Shield?")
+                .setMessage("Remember how to open it again:\n• Guard → Anti-theft → \"Open Guard Shield\"\n• or dial *#*#${Hide.CODE}#*#*\n\nThe icon may take a few seconds to change.")
+                .setPositiveButton("Hide") { _, _ -> Hide.set(this, true); Hide.task(this); toast("Hidden — opens with *#*#${Hide.CODE}#*#*"); render() }
+                .setNegativeButton("Cancel", null).show()
+        })
+        box.addView(hideCard)
         box.addView(button("Unpair this phone", Color.parseColor("#2A3546"), dark = false) {
             AlertDialog.Builder(this).setMessage("Stop protecting this phone?").setPositiveButton("Unpair") { _, _ ->
+                Hide.set(this, false)
                 Shield.prefs(this).edit().clear().apply()
                 try { (getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager).removeActiveAdmin(ShieldAdmin.component(this)) } catch (_: Exception) {}
                 stopService(Intent(this, TrackService::class.java)); render()

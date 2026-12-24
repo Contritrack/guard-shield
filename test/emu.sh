@@ -31,6 +31,9 @@ adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell am start -W -n $P/.MainActivity; sleep 10; shot 3-perms
 adb shell am broadcast -a android.intent.action.SIM_STATE_CHANGED -p $P; sleep 8; shot 4-simbroadcast
 adb shell run-as $P cat shared_prefs/shield.xml > $O/prefs-after.txt 2>&1
+adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | grep -i guardshield > $O/launcher.txt
+adb shell am force-stop $P; adb shell am start -W -a android.intent.action.VIEW -d guardshield://open > $O/link.txt 2>&1; sleep 4; shot 5-link
+adb shell am force-stop $P; adb shell am broadcast -a android.telephony.action.SECRET_CODE -d android_secret_code://4827 > $O/code.txt 2>&1; sleep 4; shot 6-code
 adb shell run-as $P ls -la files > $O/files.txt 2>&1
 adb shell run-as $P cat files/crash.txt > $O/crash.txt 2>&1
 adb shell run-as $P cat files/crash-sent.txt >> $O/crash.txt 2>&1

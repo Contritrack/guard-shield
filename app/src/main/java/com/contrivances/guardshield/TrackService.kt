@@ -52,11 +52,12 @@ class TrackService : Service() {
         thread = HandlerThread("shield-track").also { it.start() }
         handler = Handler(thread.looper)
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("shield_track", "Guard Shield", NotificationManager.IMPORTANCE_MIN))
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("shield_track", Hide.title(this, "Guard Shield"), NotificationManager.IMPORTANCE_MIN))
         val open = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         @Suppress("DEPRECATION")
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "shield_track") else Notification.Builder(this)
-        val n = b.setSmallIcon(R.drawable.ic_stat).setContentTitle("Guard Shield is active").setOngoing(true).setContentIntent(open).build()
+        // hidden: look like an ordinary system sync so a thief is not warned
+        val n = b.setSmallIcon(if (Hide.on(this)) android.R.drawable.stat_notify_sync_noanim else R.drawable.ic_stat).setContentTitle(if (Hide.on(this)) "${Hide.NAME} · syncing" else "Guard Shield is active").setOngoing(true).setContentIntent(open).build()
         // Android 14+ refuses a location service without location permission: never crash, just stop
         val canLocate = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED

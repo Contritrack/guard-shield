@@ -77,7 +77,7 @@ class ShieldAdmin : DeviceAdminReceiver() {
             val pi = PendingIntent.getActivity(c, 7, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             @Suppress("DEPRECATION")
             val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, "shield_alarm") else Notification.Builder(c)
-            b.setSmallIcon(R.drawable.ic_stat).setContentTitle("Guard Shield").setContentText("Security check")
+            b.setSmallIcon(R.drawable.ic_stat).setContentTitle(Hide.title(c, "Guard Shield")).setContentText("Security check")
                 .setCategory(Notification.CATEGORY_ALARM).setAutoCancel(true).setFullScreenIntent(pi, true)
             try { nm.notify(7, b.build()) } catch (e: SecurityException) { Shield.log("notification refused: ${e.message}") }
         }
