@@ -121,7 +121,10 @@ class MainActivity : Activity() {
         val bgLoc = Build.VERSION.SDK_INT < 29 || has(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         val fgOk = has(Manifest.permission.CAMERA) && has(Manifest.permission.ACCESS_FINE_LOCATION) && (Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS))
         val overlay = Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(this)
-        val battery = (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+        // Some phones (e.g. Samsung "Unrestricted") don't report the setting to apps, so the owner can also confirm it
+        val bgRestricted = Build.VERSION.SDK_INT >= 28 && (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).isBackgroundRestricted
+        val batteryOs = (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+        val battery = batteryOs || (p.getBoolean("batteryOk", false) && !bgRestricted)
         val ready = fgOk && bgLoc && ShieldAdmin.isActive(this) && overlay
 
         box.addView(text(if (ready) "✅ Protection is ON" else "Finish these steps to turn protection on:", 17f, true, if (ready) accent else Color.WHITE))
@@ -143,9 +146,26 @@ class MainActivity : Activity() {
         box.addView(step(overlay, "4. Allow over the lock screen", "Turn on \"Display over other apps\" so the photo can be taken while the phone is locked.", "Open setting") {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         })
-        box.addView(step(battery, "5. Don't stop Guard Shield (battery)", "Choose \"Don't optimise\" / \"No restrictions\". On Tecno, Infinix, itel, Xiaomi and Samsung also allow Auto-start.", "Open battery setting") {
-            try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (e: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+        box.addView(step(battery, "5. Don't stop Guard Shield (battery)",
+            if (bgRestricted) "Battery use is RESTRICTED for Guard Shield — tap below, open Battery and choose \"Unrestricted\"."
+            else "Tap below and choose \"Allow\". If a settings page opens instead: Battery → \"Unrestricted\" / \"No restrictions\". On Tecno, Infinix, itel and Xiaomi also allow Auto-start.", "Allow") {
+            p.edit().putBoolean("batteryTried", true).apply()
+            // 1st choice: Android's own "Let app always run in background?" box — it is what apps can read back
+            val asked = !batteryOs && !bgRestricted && try {
+                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))); true
+            } catch (e: Exception) { false }
+            if (!asked) try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
+                        catch (e: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         })
+        if (!battery && !bgRestricted && p.getBoolean("batteryTried", false)) {
+            box.addView(text("Already set to \"Unrestricted\" but still not ticked? Some phones don't tell apps.", 12f, color = Color.parseColor("#9AA7B8")))
+            box.addView(button("Open app settings", Color.parseColor("#2A3546"), dark = false) {
+                try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+            })
+            box.addView(button("✓ It is set to Unrestricted", Color.parseColor("#2A3546"), dark = false) {
+                p.edit().putBoolean("batteryOk", true).apply(); render()
+            })
+        }
 
         val simOk = SimWatch.fullAccess(this)
         box.addView(step(simOk, "6. Watch the SIM card", "Allow \"Phone\" so Guard Shield notices any new SIM card — even one from the same network — and tells you its network. A SIM changed while the phone is locked starts the alarm.", "Allow") {
