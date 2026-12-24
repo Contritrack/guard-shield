@@ -40,6 +40,17 @@ object Hide {
 /** *#*#4827#*#* in the phone dialer opens Guard Shield. */
 class SecretCodeReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, intent: Intent) {
-        c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val open = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { c.startActivity(open) } catch (e: Exception) { Shield.log("secret code: ${e.message}") }
+        // some phones block opening screens from the background: also offer a tap-to-open notification
+        try {
+            val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(android.app.NotificationChannel("shield_open", Hide.title(c, "Guard Shield"), android.app.NotificationManager.IMPORTANCE_HIGH))
+            val pi = android.app.PendingIntent.getActivity(c, 9, open, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            @Suppress("DEPRECATION")
+            val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, "shield_open") else android.app.Notification.Builder(c)
+            nm.notify(9, b.setSmallIcon(android.R.drawable.stat_notify_sync_noanim).setContentTitle(Hide.title(c, "Guard Shield")).setContentText("Tap to open")
+                .setAutoCancel(true).setTimeoutAfter(60_000).setContentIntent(pi).build())
+        } catch (_: Exception) {}
     }
 }
